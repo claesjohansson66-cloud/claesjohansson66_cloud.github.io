@@ -57,9 +57,11 @@ ul.dogs button:hover{background:var(--hover)}
 .dog-name{font-weight:800;font-size:1.1rem}
 .dog-meta{font-weight:400;color:var(--muted);font-size:.875rem}
 .empty{color:var(--muted);margin:0 0 20px}
-dl.detail{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;margin:0 0 24px}
+dl.detail{display:grid;grid-template-columns:fit-content(50%) minmax(0,1fr);gap:10px 14px;margin:0 0 24px}
 dl.detail dt{color:var(--muted)}
-dl.detail dd{margin:0;font-weight:600;word-break:break-word}
+dl.detail dd{margin:0;font-weight:600;overflow-wrap:break-word;min-width:0}
+dl.detail dt{min-width:0}
+@media (max-width:370px){dl.detail{grid-template-columns:minmax(0,1fr);gap:2px}dl.detail dd{margin-bottom:10px}}
 .notice{border-left:4px solid var(--accent);padding:4px 0 4px 14px;margin:0 0 20px;font-size:.9rem}
 button.big{width:100%;min-height:72px;font-size:1.3rem;font-weight:800;margin-bottom:8px}
 .timer{color:var(--muted);text-align:center;min-height:1.5em;margin:0 0 16px;font-variant-numeric:tabular-nums}
@@ -129,7 +131,7 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
       <button type="button" class="primary" id="ny" style="width:100%">Lägg till prov</button>
       <div class="actions" style="margin-top:16px"><button type="button" class="grow" id="exportera">Spara säkerhetskopia</button><button type="button" class="grow" id="importera">Läs in säkerhetskopia</button></div>
       <input type="file" id="fil" accept="application/json,.json" hidden>
-      <p class="hint" id="version" style="text-align:center;margin-top:20px">Version 2026-12-14</p>
+      <p class="hint" id="version" style="text-align:center;margin-top:20px">Version 2026-12-14b</p>
     </section>
 
     <!-- Detalj -->
