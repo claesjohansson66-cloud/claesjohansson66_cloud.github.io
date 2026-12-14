@@ -129,9 +129,10 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
       <ul class="dogs" id="lista"></ul>
       <p class="empty" id="tom" hidden>Inga prov är sparade ännu.</p>
       <button type="button" class="primary" id="ny" style="width:100%">Lägg till prov</button>
+      <button type="button" id="fri-ber" style="width:100%;margin-top:10px">Sökberäkning utan prov</button>
       <div class="actions" style="margin-top:16px"><button type="button" class="grow" id="exportera">Spara säkerhetskopia</button><button type="button" class="grow" id="importera">Läs in säkerhetskopia</button></div>
       <input type="file" id="fil" accept="application/json,.json" hidden>
-      <p class="hint" id="version" style="text-align:center;margin-top:20px">Version 2026-12-14b</p>
+      <p class="hint" id="version" style="text-align:center;margin-top:20px">Version 2026-12-14c</p>
     </section>
 
     <!-- Detalj -->
@@ -286,7 +287,7 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
 
     <!-- Sökberäkning -->
     <section id="v-ber" hidden>
-      <p class="hint" style="margin:0 0 16px">Värdena är förvalda från söket. Du kan ändra dem, och ändringarna sparas på provet.</p>
+      <p class="hint" id="b-intro" style="margin:0 0 16px">Värdena är förvalda från söket. Du kan ändra dem, och ändringarna sparas på provet.</p>
       <h2 class="sub" style="margin-top:0">Beräkning av hastighet</h2>
       <div class="field"><label for="b-antal">Antal sökturer</label><input id="b-antal" type="text" inputmode="numeric" autocomplete="off"><p class="hint" id="b-h-antal" style="margin:6px 0 0"></p></div>
       <div class="field"><label for="b-langdm">Medel sökturens längd <span class="hint">I meter</span></label><input id="b-langdm" type="text" inputmode="numeric" autocomplete="off"><p class="hint" id="b-h-langdm" style="margin:6px 0 0"></p></div>
@@ -489,7 +490,7 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
     });
   }
   function persist(){
-    try{entries.forEach(function(e){try{e.narhet=narhet(e).map(function(n){return{fran:n.fran,till:n.till,pagar:!!n.oppen}})}catch(x){}});localStorage.setItem(KEY,JSON.stringify(entries));localStorage.setItem(KEY2,JSON.stringify(allm));return true}
+    try{if(typeof fri==='object'&&fri)localStorage.setItem('hundprov:friber',JSON.stringify(fri.ber));entries.forEach(function(e){try{e.narhet=narhet(e).map(function(n){return{fran:n.fran,till:n.till,pagar:!!n.oppen}})}catch(x){}});localStorage.setItem(KEY,JSON.stringify(entries));localStorage.setItem(KEY2,JSON.stringify(allm));return true}
     catch(e){storageOK=false;showNotice('Det gick inte att spara i telefonen. Uppgifterna finns kvar tills sidan stängs.');return false}
   }
   function showNotice(t){$('notis').textContent=t;$('notis').hidden=!t}
@@ -508,7 +509,7 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
     var t={lista:['Mina prov','Välj ett prov i listan för att se uppgifterna.'],
            detalj:[current?current.namn:'Prov',current?fmtDatum(current.datum)+' kl. '+current.tid:''],
            form:[editingId?'Redigera prov':'Nytt prov','Fyll i uppgifterna om hunden och välj provdatum och tid.'],
-           sok:['Sök',sub],upptag:['Upptag',sub],alg:['Älgarbete',sub],nyup:['Nytt upptag',sub],tb:['Traktbyte',sub],info:['Provinformation',sub],ber:['Sökberäkning',sub]}[name];
+           sok:['Sök',sub],upptag:['Upptag',sub],alg:['Älgarbete',sub],nyup:['Nytt upptag',sub],tb:['Traktbyte',sub],info:['Provinformation',sub],ber:['Sökberäkning',current?sub:'Utan prov']}[name];
     $('rubrik').textContent=t[0];$('ingress').textContent=t[1];
     $('bekrafta').hidden=true;$('detalj-knappar').hidden=false;
     if(timerId){clearInterval(timerId);timerId=null}
@@ -547,7 +548,8 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
         current=e;var ed=u.ed?byId(u.ed):null;
         restoring=false;openForm(ed);restoring=true;
         if(u.form){FORMF.forEach(function(k){if(u.form[k]!=null)$(k).value=u.form[k]});$('idk').checked=!!u.form.idk}
-      }else if(!e||u.v==='lista'){current=null;view('lista')}
+      }else if(u.v==='ber'&&u.bb==='lista'){current=null;openBer('lista')}
+      else if(!e||u.v==='lista'){current=null;view('lista')}
       else{
         current=e;
         if(u.v==='sok'&&e.slapp){view('sok');renderSok()}
@@ -555,7 +557,7 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
         else if(u.v==='alg'&&e.upptag)openAlg();
         else if(u.v==='nyup'&&e.upptag){openNyup(u.ny);if($('v-nyup').hidden)openAlg()}
         else if(u.v==='tb'&&e.upptag)openTb();
-        else if(u.v==='ber'&&e.slapp)openBer(u.bb||'detalj');
+        else if(u.v==='ber'&&e.slapp&&u.bb!=='lista')openBer(u.bb||'detalj');
         else if(u.v==='info'){infoBack=u.ib||'detalj';openInfo(infoBack)}
         else openEntry(e.id);
       }
@@ -1626,7 +1628,9 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
   var AVST5=['Minst 800 m','Minst 600 m','Minst 400 m','Minst 250 m','Mindre än 250 m'];
   var AVDRAG=[[0,'Inget avdrag'],[-1,'TF1: 15 % eller fler av sökturerna överstiger 30 minuter'],[-2,'TF2: 25 % eller fler av sökturerna överstiger 30 minuter'],[-3,'TF3: Hunden överger provgrupp']];
   var BSEL={monster:MON5,tempo:TEMPO5,langd:LANGD5,avstand:AVST5};
-  var berBack='detalj';
+  var berBack='detalj',fri={turer:[],ber:null};
+  try{var fb=JSON.parse(localStorage.getItem('hundprov:friber')||'null');if(fb&&typeof fb==='object')fri.ber=fb}catch(x){}
+  function berE(){return current||fri}
   function band(v,steg){for(var i=0;i<steg.length;i++)if(v>=steg[i])return 10-2*i;return 2}
   function forstaPoang(v){return v>9?8:v>7?7:v>5?6:v>3?5:v>1?4:0}
   function berGrund(e){
@@ -1676,7 +1680,7 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
   }
   function bh(k,txt,s){$('b-h-'+k).textContent=txt+(s.man[k]?' · ändrat för hand':'')}
   function renderBer(keep){
-    var s=berState(current),g=s.g;
+    var be=berE(),fr=!current,s=berState(be),g=s.g;
     if(!keep){
       $('b-antal').value=s.antal!=null?String(s.antal):'';
       $('b-langdm').value=s.langdm!=null?String(s.langdm):'';
@@ -1697,13 +1701,17 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
     bh('langd',g.langdm!=null?'Från medel sökturens längd '+nf(g.langdm,0,0)+' m':'Ingen sträcka angiven på sökturerna',s);
     bh('avstand',g.avsMedel!=null?'Från medel längsta avstånd '+nf(g.avsMedel,0,0)+' m':'Inget längsta avstånd angivet på sökturerna',s);
     bh('avdrag','Från söket: '+g.langa+' av '+g.klara+' sökturer längre än 30 minuter',s);
-    bh('forsta','Från söket: '+(g.forsta?'upptaget kom på första sökturen':(current.upptag?'upptaget kom inte på första sökturen':'inget upptag ännu')),s);
+    bh('forsta','Från söket: '+(g.forsta?'upptaget kom på första sökturen':(be.upptag?'upptaget kom inte på första sökturen':'inget upptag ännu')),s);
+    $('b-intro').textContent=fr?'Fristående beräkning som inte hör till något prov. Välj värdena själv. De sparas tills du rensar dem.':'Värdena är förvalda från söket. Du kan ändra dem, och ändringarna sparas på provet.';
+    $('b-aterstall').textContent=fr?'Rensa alla värden':'Hämta värden från söket igen';
+    if(fr){['antal','langdm','tid','monster','langd','avstand','avdrag','forsta'].forEach(function(k){$('b-h-'+k).textContent=''});$('b-h-tempo').textContent=s.kmh!=null&&!s.man.tempo?'Förvalt från hastigheten '+nf(s.kmh,1,1)+' km/h':''}
     $('b-res').textContent=s.resTxt;$('b-res-h').textContent=s.resHint;
   }
   function setMan(k,val){
-    if(!current.ber||typeof current.ber!=='object')current.ber={};
-    if(!current.ber.vals)current.ber.vals={};if(!current.ber.man)current.ber.man={};
-    current.ber.vals[k]=val;current.ber.man[k]=true;persist();
+    var be=berE();
+    if(!be.ber||typeof be.ber!=='object')be.ber={};
+    if(!be.ber.vals)be.ber.vals={};if(!be.ber.man)be.ber.man={};
+    be.ber.vals[k]=val;be.ber.man[k]=true;persist();
   }
   function openBer(from){berBack=from||'detalj';view('ber');renderBer()}
   [['b-antal','antal'],['b-langdm','langdm'],['b-tid','tid']].forEach(function(x){
@@ -1713,8 +1721,9 @@ input.tp-field{cursor:pointer;font-variant-numeric:tabular-nums}
     $('b-'+k).addEventListener('change',function(e){setMan(k,e.target.value===''?null:+e.target.value);renderBer(true)});
   });
   $('b-forsta').addEventListener('change',function(e){setMan('forsta',e.target.checked);renderBer(true)});
-  $('b-aterstall').addEventListener('click',function(){current.ber=null;persist();renderBer()});
-  $('b-tillbaka').addEventListener('click',function(){if(berBack==='sok'){view('sok');renderSok()}else{renderDetail();view('detalj')}});
+  $('b-aterstall').addEventListener('click',function(){berE().ber=null;persist();renderBer()});
+  $('fri-ber').addEventListener('click',function(){current=null;showNotice('');openBer('lista')});
+  $('b-tillbaka').addEventListener('click',function(){if(berBack==='lista'||!current){current=null;renderList();view('lista')}else if(berBack==='sok'){view('sok');renderSok()}else{renderDetail();view('detalj')}});
   $('sok-ber').addEventListener('click',function(){editingTur=null;editingSlapp=false;openBer('sok')});
   $('ber-knapp').addEventListener('click',function(){openBer('detalj')});
 
